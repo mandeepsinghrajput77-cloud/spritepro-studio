@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SpritePro Studio</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --accent: #3b82f6;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --success: #10b981;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--text);
+      padding-bottom: 70px;
+    }
+    header {
+      background: var(--card); padding: 14px 16px; display: flex;
+      justify-content: space-between; align-items: center;
+      border-bottom: 1px solid #334155; position: sticky; top: 0; z-index: 10;
+    }
+    header h1 { margin: 0; font-size: 18px; color: #60a5fa; }
+    .container { padding: 14px; max-width: 600px; margin: auto; }
+    .card {
+      background: var(--card); border-radius: 12px; padding: 14px;
+      margin-bottom: 14px; border: 1px solid #334155;
+    }
+    .upload-box {
+      border: 2px dashed #475569; border-radius: 10px; padding: 20px;
+      text-align: center; cursor: pointer; background: #0f172a; display: block;
+    }
+    input[type="file"] { display: none; }
+    .preview-area {
+      background-image: linear-gradient(45deg, #1e293b 25%, transparent 25%),
+        linear-gradient(-45deg, #1e293b 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #1e293b 75%),
+        linear-gradient(-45deg, transparent 75%, #1e293b 75%);
+      background-size: 20px 20px;
+      background-color: #0f172a;
+      border-radius: 10px; display: flex; justify-content: center;
+      align-items: center; min-height: 220px; overflow: hidden;
+      border: 1px solid #334155;
+    }
+    canvas { max-width: 100%; max-height: 260px; image-rendering: pixelated; }
+    .grid-controls {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;
+    }
+    label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px; }
+    input[type="number"], input[type="range"] {
+      width: 100%; padding: 8px; border-radius: 8px; border: 1px solid #475569;
+      background: #0f172a; color: white; font-size: 14px;
+    }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    button {
+      background: var(--accent); color: white; border: none; padding: 10px 12px;
+      border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer;
+    }
+    button:active { transform: scale(0.98); }
+    button.secondary { background: #334155; }
+    button.success { background: var(--success); }
+    button.pro { background: linear-gradient(135deg, #f59e0b, #d97706); }
+    .status { font-size: 12px; color: #38bdf8; margin-top: 8px; text-align: center; }
+    #ad-banner-placeholder {
+      position: fixed; bottom: 0; left: 0; right: 0; height: 55px;
+      background: #020617; border-top: 1px solid #334155;
+      display: flex; justify-content: center; align-items: center;
+      font-size: 11px; color: #64748b; z-index: 50;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>⚡ SpritePro Studio</h1>
+  <span style="font-size:11px; background:#334155; padding:4px 8px; border-radius:6px;">Offline Pro</span>
+</header>
+
+<div class="container">
+  <div class="card">
+    <label class="upload-box" for="sheetInput">
+      <div style="font-size: 24px;">📁</div>
+      <div style="font-weight: 600; margin-top: 4px;">Sprite Sheet Upload Karein</div>
+      <div style="font-size: 11px; color: var(--muted);">PNG / JPG / WebP (100% Offline)</div>
+    </label>
+    <input type="file" id="sheetInput" accept="image/*" />
+  </div>
+
+  <div class="card">
+    <div class="preview-area">
+      <canvas id="animCanvas" width="200" height="200"></canvas>
+    </div>
+    <div class="btn-row">
+      <button id="playPauseBtn">⏸ Pause</button>
+      <button class="secondary" id="bgToggleBtn">🟩 Green Screen: OFF</button>
+    </div>
+    <div style="margin-top: 10px;">
+      <label>Animation Speed: <span id="fpsVal">10</span> FPS</label>
+      <input type="range" id="fpsSlider" min="1" max="30" value="10" />
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="font-weight: 600; font-size: 14px; margin-bottom: 8px;">🛠️ Smart Slicing & Cleanup</div>
+    <div class="grid-controls">
+      <div>
+        <label>Rows (Khade Dabbe)</label>
+        <input type="number" id="rowsInput" value="1" min="1" max="50" />
+      </div>
+      <div>
+        <label>Columns (Aade Dabbe)</label>
+        <input type="number" id="colsInput" value="4" min="1" max="50" />
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="secondary" id="autoDetectBtn">✨ Auto-Detect Grid</button>
+      <button class="secondary" id="removeBgBtn">🪄 Smart BG Remove</button>
+    </div>
+    <div class="status" id="statusText">Ready. Sprite sheet select karein.</div>
+  </div>
+
+  <div class="card">
+    <div style="font-weight: 600; font-size: 14px; margin-bottom: 8px;">📤 Export (Game & Video)</div>
+    <div class="btn-row">
+      <button class="success" id="exportVideoBtn">🎬 Export Video (.webm)</button>
+      <button class="pro" id="exportJsonBtn">🎮 Game JSON Atlas</button>
+    </div>
+  </div>
+</div>
+
+<div id="ad-banner-placeholder">
+  [Unity / AdMob Banner Ad Space - 320x50]
+</div>
+<script>
+  const sheetInput = document.getElementById('sheetInput');
+  const canvas = document.getElementById('animCanvas');
+  const ctx = canvas.getContext('2d');
+  const rowsInput = document.getElementById('rowsInput');
+  const colsInput = document.getElementById('colsInput');
+  const fpsSlider = document.getElementById('fpsSlider');
+  const fpsVal = document.getElementById('fpsVal');
+  const playPauseBtn = document.getElementById('playPauseBtn');
+  const bgToggleBtn = document.getElementById('bgToggleBtn');
+  const statusText = document.getElementById('statusText');
+
+  let sourceImg = null;
+  let processedCanvas = document.createElement('canvas');
+  let pCtx = processedCanvas.getContext('2d');
+  let isPlaying = true;
+  let greenScreen = false;
+  let currentFrame = 0;
+  let lastTime = 0;
+
+  function triggerAndroidInterstitial(actionCallback) {
+    statusText.innerText = "Preparing export...";
+    if (window.AndroidAds && typeof window.AndroidAds.showInterstitial === 'function') {
+      window.AndroidAds.showInterstitial();
+      setTimeout(actionCallback, 1200);
+    } else {
+      actionCallback();
+    }
+  }
+
+  sheetInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const img = new Image();
+      img.onload = () => {
+        sourceImg = img;
+        processedCanvas.width = img.width;
+        processedCanvas.height = img.height;
+        pCtx.clearRect(0, 0, img.width, img.height);
+        pCtx.drawImage(img, 0, 0);
+        currentFrame = 0;
+        statusText.innerText = `Loaded: ${img.width}x${img.height}px`;
+      };
+      img.src = event.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  document.getElementById('autoDetectBtn').addEventListener('click', () => {
+    if (!sourceImg) return alert("Pehle sprite sheet upload karein!");
+    const w = processedCanvas.width;
+    const h = processedCanvas.height;
+    const data = pCtx.getImageData(0, 0, w, h).data;
+
+    let colEmpty = new Array(w).fill(true);
+    let rowEmpty = new Array(h).fill(true);
+
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (data[(y * w + x) * 4 + 3] > 15) {
+          colEmpty[x] = false;
+          rowEmpty[y] = false;
+        }
+      }
+    }
+
+    const countSegments = (arr) => {
+      let count = 0, inSeg = false;
+      for (let i = 0; i < arr.length; i++) {
+        if (!arr[i] && !inSeg) { count++; inSeg = true; }
+        else if (arr[i]) { inSeg = false; }
+      }
+      return Math.max(1, count);
+    };
+
+    colsInput.value = countSegments(colEmpty);
+    rowsInput.value = countSegments(rowEmpty);
+    statusText.innerText = `Auto-Detected: ${rowsInput.value} Rows x ${colsInput.value} Columns`;
+  });
+
+  document.getElementById('removeBgBtn').addEventListener('click', () => {
+    if (!sourceImg) return alert("Pehle sprite sheet upload karein!");
+    const w = processedCanvas.width;
+    const h = processedCanvas.height;
+    const imgData = pCtx.getImageData(0, 0, w, h);
+    const d = imgData.data;
+
+    const bgR = d[0], bgG = d[1], bgB = d[2], bgA = d[3];
+    if (bgA === 0) {
+      statusText.innerText = "Background pehle se transparent hai!";
+      return;
+    }
+
+    const tolerance = 25;
+    const visited = new Uint8Array(w * h);
+    const stack = [[0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1]];
+
+    while (stack.length > 0) {
+      const [x, y] = stack.pop();
+      if (x < 0 || x >= w || y < 0 || y >= h) continue;
+      const idx = y * w + x;
+      if (visited[idx]) continue;
+      visited[idx] = 1;
+
+      const p = idx * 4;
+      if (
+        Math.abs(d[p] - bgR) < tolerance &&
+        Math.abs(d[p + 1] - bgG) < tolerance &&
+        Math.abs(d[p + 2] - bgB) < tolerance
+      ) {
+        d[p + 3] = 0;
+        stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+      }
+    }
+
+    pCtx.putImageData(imgData, 0, 0);
+    statusText.innerText = "Smart Edge BG Remove ho gaya (Baal safe)!";
+  });
+
+  function animate(timestamp) {
+    requestAnimationFrame(animate);
+    if (!sourceImg) return;
+
+    const rows = Math.max(1, parseInt(rowsInput.value));
+    const cols = Math.max(1, parseInt(colsInput.value));
+    const totalFrames = rows * cols;
+    const frameW = processedCanvas.width / cols;
+    const frameH = processedCanvas.height / rows;
+
+    canvas.width = frameW;
+    canvas.height = frameH;
+
+    ctx.clearRect(0, 0, frameW, frameH);
+    if (greenScreen) {
+      ctx.fillStyle = "#00ff00";
+      ctx.fillRect(0, 0, frameW, frameH);
+    }
+
+    const col = currentFrame % cols;
+    const row = Math.floor(currentFrame / cols);
+
+    ctx.drawImage(
+      processedCanvas,
+      col * frameW, row * frameH, frameW, frameH,
+      0, 0, frameW, frameH
+    );
+
+    if (!isPlaying) return;
+
+    const fps = parseInt(fpsSlider.value);
+    const interval = 1000 / fps;
+    if (timestamp - lastTime < interval) return;
+    lastTime = timestamp;
+
+    currentFrame = (currentFrame + 1) % totalFrames;
+  }
+  requestAnimationFrame(animate);
+
+  fpsSlider.addEventListener('input', () => fpsVal.innerText = fpsSlider.value);
+  playPauseBtn.addEventListener('click', () => {
+    isPlaying = !isPlaying;
+    playPauseBtn.innerText = isPlaying ? "⏸ Pause" : "▶ Play";
+  });
+  bgToggleBtn.addEventListener('click', () => {
+    greenScreen = !greenScreen;
+    bgToggleBtn.innerText = greenScreen ? "🟩 Green Screen: ON" : "🟩 Green Screen: OFF";
+  });
+
+  document.getElementById('exportVideoBtn').addEventListener('click', () => {
+    if (!sourceImg) return alert("Pehle sprite sheet upload karein!");
+    triggerAndroidInterstitial(() => {
+      const fps = parseInt(fpsSlider.value);
+      const totalFrames = Math.max(1, parseInt(rowsInput.value)) * Math.max(1, parseInt(colsInput.value));
+      const durationMs = (totalFrames / fps) * 1000 * 2;
+
+      const stream = canvas.captureStream(fps);
+      const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+      const chunks = [];
+
+      recorder.ondataavailable = e => chunks.push(e.data);
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: 'video/webm' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `SpritePro_Anim_${Date.now()}.webm`;
+        a.click();
+        statusText.innerText = "Video export ho gaya!";
+      };
+
+      statusText.innerText = "Recording animation video...";
+      recorder.start();
+      setTimeout(() => recorder.stop(), Math.max(1000, durationMs));
+    });
+  });
+
+  document.getElementById('exportJsonBtn').addEventListener('click', () => {
+    if (!sourceImg) return alert("Pehle sprite sheet upload karein!");
+    triggerAndroidInterstitial(() => {
+      const rows = Math.max(1, parseInt(rowsInput.value));
+      const cols = Math.max(1, parseInt(colsInput.value));
+      const frameW = Math.floor(processedCanvas.width / cols);
+      const frameH = Math.floor(processedCanvas.height / rows);
+
+      const atlas = { frames: {}, meta: { app: "SpritePro Studio", size: { w: processedCanvas.width, h: processedCanvas.height } } };
+      let idx = 0;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          atlas.frames[`frame_${idx}.png`] = {
+            frame: { x: c * frameW, y: r * frameH, w: frameW, h: frameH }
+          };
+          idx++;
+        }
+      }
+
+      const blob = new Blob([JSON.stringify(atlas, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `sprite_atlas_${Date.now()}.json`;
+      a.click();
+      statusText.innerText = "Game JSON Atlas export ho gaya!";
+    });
+  });
+</script>
+</body>
+</html>
+
